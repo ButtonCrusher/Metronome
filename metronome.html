@@ -183,6 +183,21 @@ html[data-theme="light"] .seg button.on{background:#f3f6f3;box-shadow:0 1px 3px 
 .pick-badge.up{color:var(--warm)}
 .pick-badge.accent{color:var(--warm);text-shadow:0 0 14px color-mix(in srgb,var(--warm) 55%,transparent)}
 .pick-badge.up.accent{color:var(--pulse)}
+@keyframes pickBounceDown{
+  0%{transform:translateY(-1px) scale(1)}
+  35%{transform:translateY(3px) scale(1.14)}
+  65%{transform:translateY(-1.5px) scale(.97)}
+  100%{transform:translateY(0) scale(1)}
+}
+@keyframes pickBounceUp{
+  0%{transform:translateY(1px) scale(1)}
+  35%{transform:translateY(-3px) scale(1.14)}
+  65%{transform:translateY(1.5px) scale(.97)}
+  100%{transform:translateY(0) scale(1)}
+}
+.pick-anim{display:inline-flex;align-items:center;justify-content:center}
+.pick-anim.bounce-down{animation:pickBounceDown 180ms cubic-bezier(.3,1.4,.45,1)}
+.pick-anim.bounce-up{animation:pickBounceUp 180ms cubic-bezier(.3,1.4,.45,1)}
 .pick-txt{font-size:12px;color:var(--dim);letter-spacing:.04em;font-variant-numeric:tabular-nums}
 
 /* 小节标题 */
@@ -514,7 +529,7 @@ body.stand .toast{bottom:142px}
 
       <div class="beats" id="beatDots"></div>
       <div class="pick-display" id="pickDisplay">
-        <span class="pick-badge" id="pickBadge">↓</span>
+        <span class="pick-anim" id="pickAnim"><span class="pick-badge" id="pickBadge">↓</span></span>
         <span class="pick-txt" id="pickTxt">拨弦方向</span>
       </div>
       <div class="readout" id="readout">准备就绪</div>
@@ -773,7 +788,7 @@ body.stand .toast{bottom:142px}
   'use strict';
 
   /* ================= 常量 ================= */
-  var APP_VERSION = '2026.12.15-1143';
+  var APP_VERSION = '2026.12.15-1153';
   var BPM_MIN = 1, BPM_MAX = 240;
   var MAX_BEATS = 16;
   var LOOKAHEAD = 0.12;          // 提前排程的秒数
@@ -1002,7 +1017,7 @@ body.stand .toast{bottom:142px}
   var nodes = [];                // 正在发声中、需要停止时切断的节点
   var uiQueue = [];              // 待渲染的 tick
   var lastQueueDot = -1;
-  var countInBeats = 0, pickStep = 0;
+  var countInBeats = 0, pickStep = 0, lastPickDir = null, lastPickBounceAt = 0;
   var voiceBuffers = {}, voiceLoading = false, pendingVoice = {};
   var wakeLock = null, guideIdx = 0;
   var staticTexts = [], staticAttrs = [], idleState = 'ready';
@@ -1619,11 +1634,20 @@ body.stand .toast{bottom:142px}
         pickStep++;
       }
       var badge = $('pickBadge');
+      var nowMs = performance.now();
+      var dirChanged = lastPickDir !== null && lastPickDir !== down;
+      lastPickDir = down;
+      var shouldBounce = ev.div === 0 || (dirChanged && nowMs - lastPickBounceAt > 360);
+      if (shouldBounce) lastPickBounceAt = nowMs;
       badge.textContent = down ? '↓' : '↑';
       badge.className = 'pick-badge' + (down ? '' : ' up') + (ev.accent ? ' accent' : '');
+      if (shouldBounce) {
+        var animWrap = $('pickAnim');
+        animWrap.classList.remove('bounce-down', 'bounce-up');
+        void animWrap.offsetWidth;   // 重新触发动画
+        animWrap.classList.add(down ? 'bounce-down' : 'bounce-up');
+      }
       $('pickTxt').textContent = L(down ? '下拨' : '上拨', down ? 'Down' : 'Up') + (ev.accent ? L(' · 重音', ' · accent') : '');
-      badge.style.transform = 'scale(1.12)';
-      setTimeout(function () { badge.style.transform = ''; }, 70);
     }
 
     // 摆锤目标方向：按拍交替
@@ -2470,6 +2494,8 @@ body.stand .toast{bottom:142px}
     barCount = 0;
     nextBeat = 0; nextDiv = 0;
     pickStep = 0;
+    lastPickDir = null; lastPickBounceAt = 0;
+    if ($('pickAnim')) $('pickAnim').className = 'pick-anim';
     pendingVoice = {};
     var t0 = actx.currentTime + 0.06;
     var beatSec0 = 60 / state.bpm;
