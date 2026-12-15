@@ -20,12 +20,12 @@
   --pend:#cfd8e3; --pend-dim:#2a3644; --face:#10161d;  --r:16px;
 }
 html[data-theme="light"]{
-  --bg:#f2f4f7; --bg2:#e9edf2; --card:#ffffff; --card2:#f6f8fa;
-  --line:#dde3ea; --line2:#c9d2dc;
-  --txt:#16202b; --dim:#66727f; --dim2:#93a0ad;
-  --acc:#0e9f74; --acc2:#0b8a64; --warm:#d98213; --pulse:#e2364f;
-  --shadow:0 16px 40px rgba(20,30,45,.12);
-  --pend:#b9c6d4; --pend-dim:#dde3ea; --face:#f7f9fb;
+  --bg:#e7ebe7; --bg2:#dfe5e0; --card:#eef1ee; --card2:#e4e9e5;
+  --line:#cfd8d2; --line2:#bcc8c1;
+  --txt:#24302b; --dim:#5b6b64; --dim2:#87968f;
+  --acc:#2c8368; --acc2:#256f59; --warm:#b87520; --pulse:#c44b5b;
+  --shadow:0 14px 34px rgba(28,44,38,.10);
+  --pend:#a3b3ad; --pend-dim:#d0d9d4; --face:#e8ede9;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -167,7 +167,7 @@ html[data-theme="light"] .beat-dot.s2.on{color:#fff}
 .seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
 .seg button{padding:5px 10px;border-radius:7px;font-size:12.5px;color:var(--dim);transition:.14s;white-space:nowrap}
 .seg button.on{background:var(--card);color:var(--txt);box-shadow:0 1px 3px rgba(0,0,0,.18);font-weight:600}
-html[data-theme="light"] .seg button.on{background:#fff;box-shadow:0 1px 3px rgba(20,30,45,.12)}
+html[data-theme="light"] .seg button.on{background:#f3f6f3;box-shadow:0 1px 3px rgba(20,30,45,.08)}
 .num{display:inline-flex;align-items:center;gap:6px;background:var(--card2);border:1px solid var(--line);
   border-radius:9px;padding:2px 8px;height:32px}
 .num input{width:48px;border:0;background:transparent;outline:none;text-align:center;font-variant-numeric:tabular-nums;font-size:14px}
@@ -740,7 +740,7 @@ body.stand .toast{bottom:142px}
     <span class="keys">
       <kbd>空格</kbd> 开始/停止 · <kbd>T</kbd> 取速 · <kbd>↑↓</kbd> ±1 BPM · <kbd>Shift+↑↓</kbd> ±5 · <kbd>L</kbd> 主题 · <kbd>F</kbd> 谱架
     </span>
-    <span>本地单文件 · 无需联网 · <button id="btnReset" style="color:var(--dim2);text-decoration:underline;padding:0;font-size:inherit">恢复默认</button></span>
+    <span>本地单文件 · 无需联网 · <span id="verTag" style="font-variant-numeric:tabular-nums"></span> · <button id="btnReset" style="color:var(--dim2);text-decoration:underline;padding:0;font-size:inherit">恢复默认</button></span>
   </footer>
 </div>
 <div class="guide-mask" id="guideMask" hidden>
@@ -773,6 +773,7 @@ body.stand .toast{bottom:142px}
   'use strict';
 
   /* ================= 常量 ================= */
+  var APP_VERSION = '2026.12.15-1143';
   var BPM_MIN = 1, BPM_MAX = 240;
   var MAX_BEATS = 16;
   var LOOKAHEAD = 0.12;          // 提前排程的秒数
@@ -1123,7 +1124,7 @@ body.stand .toast{bottom:142px}
     speedVal: 1, speedHint: 1, speedState: 1, speedToggle: 1, speedNow: 1, speedGoal: 1,
     segVal: 1, segToggle: 1, segPhaseTxt: 1, segClock: 1,
     logTotal: 1, logBars: 1, logHint: 1, refVal: 1, refGrid: 1,
-    countInVal: 1, playLbl: 1, btnMode: 1, btnHelp: 1, btnFull: 1, btnTheme: 1, btnLang: 1, btnInst: 1,
+    countInVal: 1, verTag: 1, playLbl: 1, btnMode: 1, btnHelp: 1, btnFull: 1, btnTheme: 1, btnLang: 1, btnInst: 1,
     beatCountVal: 1, beatGrid: 1, beatDots: 1, pulseBars: 1, guideMask: 1
   };
   function initStaticI18n() {
@@ -2799,6 +2800,7 @@ body.stand .toast{bottom:142px}
     renderLog();
     applyInstrument();
     if (!playing) elReadout.textContent = idleState === 'stopped' ? L('已停止', 'Stopped') : L('准备就绪', 'Ready');
+    $('verTag').textContent = L('版本 ', 'Version ') + 'v' + APP_VERSION;
     elToast.classList.remove('show');
     if (!$('instMask').hidden) renderInstrumentPicker(instPickerFirst);
     if (!$('guideMask').hidden) showGuide(guideIdx);
